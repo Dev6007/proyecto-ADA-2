@@ -1,0 +1,118 @@
+import customtkinter as ctk
+from Zonas_Afectadas import Zonas
+
+
+class Crear_zona(ctk.CTkToplevel):
+
+    def __init__(self,master,id=None):
+        super().__init__(master)
+        self.id_zona = id
+        #---Configuracion de la interfaz---
+        self.title("Nuevo centro de almacenamiento")
+        self.geometry("400x600")
+        self.resizable(False, False)
+        self.transient(master)
+        self.after(100, self.grab_set)
+        
+
+        #Agregar nombre del centro
+        self.nombre_zona = ctk.StringVar()
+        ctk.CTkLabel(self, text="Nombre de la zona").pack(anchor="w", padx=20, pady=(20, 0))
+        self.entrada_nombre = ctk.CTkEntry(self, textvariable=self.nombre_zona)
+        self.entrada_nombre.pack(fill="x", padx=20, pady=5)
+
+        #Ingresar capacidad de despacho
+        ctk.CTkLabel(self, text="Poblacion").pack(anchor="w", padx=20, pady=(10, 0))
+        self.numero_poblacion = ctk.CTkEntry(
+            self,
+            validate="key",
+            validatecommand=(self.register(self.solo_numeros), "%P"),
+        )
+        self.numero_poblacion.pack(fill="x", padx=20, pady=5)
+        self.numero_poblacion.insert(0,"0")
+
+        #centro activo o inactivo
+
+        nombres = [p.nombre for p in self.master.prioridades.values()]
+        self.var_prioridad = ctk.StringVar(value=nombres[0])
+        ctk.CTkOptionMenu(self, values=nombres, variable=self.var_prioridad).pack(fill="x", padx=20, pady=5)
+
+        #Inventario
+
+        ctk.CTkLabel(self, text="Inventario").pack(anchor="w", padx=20, pady=(10, 0))
+        marco = ctk.CTkScrollableFrame(self, height=30)
+        marco.pack(fill="x", padx=20, pady=5)
+
+        self.entradas_demanda = {}   # id_tipo -> campo
+        for id_tipo, tipo in self.master.tipos_ayuda.items():
+            fila = ctk.CTkFrame(marco, border_width=2, border_color="#8d261f", corner_radius=10)
+            fila.pack(fill="x", padx=4, pady=4)
+            ctk.CTkLabel(fila, text=tipo.nombre, width=110, anchor="w").pack(side="left",padx=5)
+            entrada = ctk.CTkEntry(fila, width=80, validate="key",
+                                validatecommand=(self.register(self.solo_numeros), "%P"))
+            if self.id_zona is not None:
+                entrada.insert(0,str(self.master.zonas.get(self.id_zona).demanda.get(id_tipo,0)))
+            else:
+                entrada.insert(0, "0")
+            entrada.pack(side="right",padx=10,pady=6)
+            self.entradas_demanda[id_tipo] = entrada
+
+
+
+        #Boton de guardado y edicion
+        if self.id_zona is None:
+            self.guardado = ctk.CTkButton(self,text="Guardado",width=80,command=self.guardar_datos)
+        else:
+            self.guardado = ctk.CTkButton(self,text="Guardado",width=80,command=lambda: self.editar_datos(self.id_zona))
+            self.nombre_zona.set(self.master.zonas.get(self.id_zona).nombre_z)
+            self.numero_poblacion.set(self.master.zonas.get(self.id_zona).poblacion)
+            self.var_prioridad.set(self.master.zonas.get(self.id_zona).prioridad_z)
+        self.guardado.pack(anchor="w", padx=20, pady=(10, 0))
+
+        
+            
+
+
+    def solo_numeros(self, texto):
+        return texto == "" or (texto.isascii() and texto.isdigit())
+
+
+
+    def guardar_datos(self):
+        if self.nombre_zona.get() != "" and self.numero_poblacion != "":
+            nombre = self.var_prioridad.get()
+            id_prioridad = None
+            for id_p, p in self.master.prioridades.items():
+                if p.nombre == nombre:
+                    id_prioridad = id_p
+                    break
+            nueva_zona = Zonas(self.nombre_zona.get(),int(self.numero_poblacion.get()),id_prioridad)
+            for id_tipo, entrada in self.entradas_demanda.items():
+                        cantidad = int(entrada.get() or 0)
+                        nueva_zona.editar_demandas(id_tipo, cantidad)
+            self.master.guardar_zona(nueva_zona)
+            self.destroy()
+
+
+
+    def editar_datos(self,x):
+        if self.nombre_zona.get() != "" and self.numero_poblacion.get() != "":
+            self.master.zonas.get(x).nombre_z = self.nombre_zona.get()
+            self.master.zonas.get(x).poblacion = int(self.numero_poblacion.get())
+            nombre = self.var_prioridad.get()
+            id_prioridad = None
+            for id_p, p in self.master.prioridades.items():
+                if p.nombre == nombre:
+                    id_prioridad = id_p
+                    break
+            self.master.zonas.get(x).prioridad_z = id_prioridad
+            for id_tipo, entrada in self.entradas_demanda.items():
+                cantidad = int(entrada.get() or 0)
+                self.master.zonas.get(x).editar_demandas(id_tipo, cantidad)
+            self.master.refrescar_lista_z()
+            self.destroy()
+
+
+
+
+    
