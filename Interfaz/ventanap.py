@@ -1,4 +1,7 @@
 import json
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parent.parent))
 import customtkinter as ctk
 from gui_ca import Interfaz_centros_almacenamiento
 from gui_p import Crear_prioridad
@@ -10,72 +13,35 @@ from Prioridades import Prioridad
 from Centros_de_Almacenamiento import Centros_Almacenamiento
 from Zonas_Afectadas import Zonas
 from Rutas import Ruta
-
-
+from optimizador import resolver_escenario
+from funciones_auxiliares import formatear_resultado
+from validacion import validar
+from pathlib import Path
+from tkinter import filedialog, messagebox
 
 class Interfaz(ctk.CTk):
 
     def __init__(self):
         super().__init__()
         self.title("Distribucion de ayudas humanitarias")
-        self.geometry("1500x800")
+        self.geometry("1560x850")
         self.minsize(800,500)
         self.centros = {}
-        self.siguiente_id_centro = 1
         self.tipos_ayuda = {}
-        self.siguiente_id_tipo = 1
         self.prioridades = {}
-        self.siguiente_id_prioridad = 1
         self.zonas = {}
-        self.siguiente_id_zona = 1
         #Composicion: (id_centro,id_zona) -> ruta info
         self.rutas = {}
+        self.resultado = {}
         #---Prueba---
         #-Ayudas
-        self.tipos_ayuda = {
-            1: Tipo_Ayuda("Agua", True),
-            2: Tipo_Ayuda("Kit de mercado", False),
-            3: Tipo_Ayuda("Kit de aseo", False),
-            4: Tipo_Ayuda("Kit de cocina", False),
-            5: Tipo_Ayuda("Kit de descanso", False),
-        }
-        self.siguiente_id_tipo = 6
+        
         #-Prioridad
-        self.prioridades = {
-            1: Prioridad("Crítica", 4),
-            2: Prioridad("Alta", 3),
-            3: Prioridad("Media", 2),
-            4: Prioridad("Baja", 1),
-        }
-        self.siguiente_id_prioridad = 5
+        
         #-Rutas
-        self.rutas = {
-        # Centro Norte (1)
-        (1, 1): Ruta(2, 150),
-        (1, 2): Ruta(4, 120),
-        (1, 3): Ruta(6, 100),
-        (1, 4): Ruta(5, 80),
-        # (1, 5) no existe: no hay ruta del Norte a la Zona E
-
-        # Centro Sur (2)
-        (2, 1): Ruta(5, 100),
-        (2, 2): Ruta(3, 150, True),    # bloqueada
-        (2, 3): Ruta(2, 200),
-        (2, 4): Ruta(6, 90),
-        (2, 5): Ruta(4, 60),
-
-        # Centro Este (3)
-        (3, 1): Ruta(7, 80),
-        (3, 2): Ruta(6, 70),
-        (3, 3): Ruta(3, 120),
-        (3, 4): Ruta(2, 150),
-        (3, 5): Ruta(3, 100, True),    # bloqueada
-        }
+        
         #--Cargar datos en interfaz--#
         
-
-
-
         self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -85,54 +51,27 @@ class Interfaz(ctk.CTk):
         self.tabla_tipos_ayuda()
         self.panel_prioridades()
         self.panel_zonas()
-        self.cargar_datos_prueba()
         self.panel_rutas()
+        self.panel_resultado()
 
         #Cargar datos en interfaz
+        cargar_archivo_json = ctk.CTkButton(self,text="Cargar archivo JSON",width=250,height=30,
+                                                 command=self.cargar_json,corner_radius=15,font=ctk.CTkFont(size=14, weight="bold"))
+        cargar_archivo_json.place(x=425,y=20)
         self.refrescar_lista()
         self.refrescar_lista_ta()
         self.refrescar_lista_p()
         self.refrescar_lista_ru()
+        #Resolver escenario
+        resolver = ctk.CTkButton(self,text="Ejecutar programa",width=250,height=50,
+                                 command=self.resolver,corner_radius=15,font=ctk.CTkFont(size=14, weight="bold"))
+        resolver.place(x=425,y=785)
 
 
-    #Funcion de test eliminar despues xD
-    def cargar_datos_prueba(self):
-        # Centros (nombre, capacidad de despacho, activo)
-        norte = Centros_Almacenamiento("Centro Norte", 600, True)
-        norte.inventario = {1: 300, 2: 100, 3: 80, 4: 60, 5: 50}
-
-        sur = Centros_Almacenamiento("Centro Sur", 400, True)
-        sur.inventario = {1: 200, 2: 80, 3: 100, 4: 40, 5: 30}
-
-        este = Centros_Almacenamiento("Centro Este", 300, True)
-        este.inventario = {1: 200, 2: 60, 3: 50, 4: 30, 5: 20}
-
-        for centro in (norte, sur, este):
-            self.centros[self.siguiente_id_centro] = centro
-            self.siguiente_id_centro += 1
-
-        # Zonas (nombre, población, id de prioridad)
-        datos_zonas = [
-            ("Zona A", 1200, 1, {1: 250, 2: 60, 3: 50, 4: 30, 5: 40}),
-            ("Zona B",  800, 2, {1: 200, 2: 50, 3: 40, 4: 30, 5: 30}),
-            ("Zona C", 1500, 1, {1: 300, 2: 80, 3: 60, 4: 40, 5: 50}),
-            ("Zona D",  500, 3, {1: 150, 2: 40, 3: 30, 4: 20, 5: 20}),
-            ("Zona E",  300, 4, {1: 100, 2: 30, 3: 20, 4: 10, 5: 10}),
-        ]
-        for nombre, poblacion, id_prioridad, demanda in datos_zonas:
-            zona = Zonas(nombre, poblacion, id_prioridad)
-            zona.demanda = demanda
-            self.zonas[self.siguiente_id_zona] = zona
-            self.siguiente_id_zona += 1
-
-        self.refrescar_lista()
-        self.refrescar_lista_z()
-
-
-
+    
     def centros_de_almacenamiento(self):
         self.marco1 = ctk.CTkFrame(self,width=250, height=450, corner_radius=15)
-        self.marco1.place(x=30,y=60)
+        self.marco1.place(x=150,y=60)
         self.marco1.grid_propagate(False)
         self.marco1.grid_rowconfigure(1,weight=1)
 
@@ -155,8 +94,7 @@ class Interfaz(ctk.CTk):
 
 
     def guardar_centro(self, nuevo_centro):
-        self.centros[self.siguiente_id_centro] = nuevo_centro
-        self.siguiente_id_centro += 1
+        self.centros[nuevo_centro.nombre_ca] = nuevo_centro
         self.refrescar_lista()
 
 
@@ -209,7 +147,7 @@ class Interfaz(ctk.CTk):
 
     def tabla_tipos_ayuda(self):
         self.marco_tipos = ctk.CTkFrame(self, width=250, height=225, corner_radius=15)
-        self.marco_tipos.place(x=310, y=60)
+        self.marco_tipos.place(x=700, y=60)
         self.marco_tipos.grid_propagate(False)
         self.marco_tipos.grid_rowconfigure(1, weight=1)
 
@@ -247,15 +185,14 @@ class Interfaz(ctk.CTk):
 
 
     def guardar_tipo(self,nuevo_tipo):
-        self.tipos_ayuda[self.siguiente_id_tipo] = nuevo_tipo
-        self.siguiente_id_tipo += 1
+        self.tipos_ayuda[nuevo_tipo.nombre] = nuevo_tipo
         self.refrescar_lista_ta()
 
     #Lista de prioridades
 
     def panel_prioridades(self):
         self.marco_prioridades = ctk.CTkFrame(self, width=250, height=225, corner_radius=15)
-        self.marco_prioridades.place(x=310, y=286)
+        self.marco_prioridades.place(x=700, y=286)
         self.marco_prioridades.grid_propagate(False)
         self.marco_prioridades.grid_rowconfigure(1, weight=1)
 
@@ -274,9 +211,8 @@ class Interfaz(ctk.CTk):
         Crear_prioridad(self)
 
     def guardar_prioridad(self,x):
-        self.prioridades[self.siguiente_id_prioridad] = x
+        self.prioridades[x.nombre] = x
         self.refrescar_lista_p()
-        self.siguiente_id_prioridad += 1
 
 
 
@@ -296,7 +232,7 @@ class Interfaz(ctk.CTk):
 
     def panel_zonas(self):
         self.marco_zonas = ctk.CTkFrame(self, width=250, height=450, corner_radius=15)
-        self.marco_zonas.place(x=580, y=60)
+        self.marco_zonas.place(x=425, y=60)
         self.marco_zonas.grid_propagate(False)
         self.marco_zonas.grid_rowconfigure(1, weight=1)
 
@@ -322,6 +258,8 @@ class Interfaz(ctk.CTk):
             widget.destroy()
 
         for id_z, z in self.zonas.items():
+            print(id_z)
+            print(z)
             prioridad = self.prioridades[z.prioridad_z].nombre
 
             marco_z = ctk.CTkFrame(self.lista_zonas, border_width=2,
@@ -368,8 +306,10 @@ class Interfaz(ctk.CTk):
 
     def panel_rutas(self):
         self.marco_rutas = ctk.CTkFrame(self,width=800, height=250,corner_radius=15)
-        self.marco_rutas.place(x=30, y=530)
+        self.marco_rutas.place(x=150, y=530)
+        self.marco_rutas.propagate(False)
         titulos = ["Disponibilidad","Centro de Almacenamiento","Zona afectada","Costo","Capacidad","Editar"]
+        anchos = [100, 180, 110, 70, 90, 60] 
         barra = ctk.CTkFrame(self.marco_rutas, fg_color="transparent")
         barra.pack(fill="x", padx=10, pady=(10, 0))
         ctk.CTkLabel(barra, text="Rutas",
@@ -379,14 +319,14 @@ class Interfaz(ctk.CTk):
         cabecera = ctk.CTkFrame(self.marco_rutas, fg_color="transparent")
         cabecera.pack(fill="x", padx=10, pady=(5, 5))
         for c, titulo in enumerate(titulos):
-            cabecera.grid_columnconfigure(c, weight=1, uniform="rutas")
+            cabecera.grid_columnconfigure(c, weight=anchos[c])
             ctk.CTkLabel(cabecera, text=titulo,
-                        font=ctk.CTkFont(size=11, weight="bold")).grid(row=0, column=c,padx=(20,0), pady=2)
+                        font=ctk.CTkFont(size=11, weight="bold")).grid(row=0, column=c, pady=2)
 
         self.lista_rutas = ctk.CTkScrollableFrame(self.marco_rutas)
         self.lista_rutas.pack(fill="both", expand=True, padx=10,pady=(0,10))
         for c in range(len(titulos)):
-            self.lista_rutas.grid_columnconfigure(c, weight=1, uniform="rutas")
+            self.lista_rutas.grid_columnconfigure(c, weight=anchos[c])
 
 
 
@@ -396,11 +336,12 @@ class Interfaz(ctk.CTk):
 
         for fila, (clave, r) in enumerate(self.rutas.items()):
             id_c, id_z = clave
-            ctk.CTkLabel(self.lista_rutas, text="○" if r.bloqueada else "●",
-             text_color="gray" if r.bloqueada else "#2fa53f"
+            ctk.CTkLabel(self.lista_rutas, text="●" if r.activa else "○",
+             text_color="#2fa53f" if r.activa else "gray"
              ).grid(row=fila, column=0, pady=3)
-            ctk.CTkLabel(self.lista_rutas, text=self.centros[id_c].nombre_ca).grid(row=fila, column=1, pady=3)
-            ctk.CTkLabel(self.lista_rutas, text=self.zonas[id_z].nombre_z).grid(row=fila, column=2, pady=3)
+            print(self.zonas[id_z])
+            ctk.CTkLabel(self.lista_rutas, text=self.centros.get(id_c).nombre_ca).grid(row=fila, column=1, pady=3)
+            ctk.CTkLabel(self.lista_rutas, text=self.zonas.get(id_z).nombre_z).grid(row=fila, column=2, pady=3)
             ctk.CTkLabel(self.lista_rutas, text=str(r.costo)).grid(row=fila, column=3, pady=3)
             ctk.CTkLabel(self.lista_rutas, text=str(r.capacidad)).grid(row=fila, column=4, pady=3)
 
@@ -424,7 +365,145 @@ class Interfaz(ctk.CTk):
     def editar_ruta(self, x):
         Crear_ruta(self, x)
 
+    #Resolucion del problema
 
+    def construir_escenario(self):
+        ayudas = [{"nombre": t.nombre, "indivisible": not t.divisible}
+                for t in self.tipos_ayuda.values()]
+
+        prioridades = {p.nombre: p.peso for p in self.prioridades.values()}
+
+        centros = []
+        for c in self.centros.values():
+            centros.append({
+                "nombre": c.nombre_ca,
+                "activo": c.disponibilidad_ca,
+                "capacidad": c.capacidad_ca,
+                "inventario": {self.tipos_ayuda[i].nombre: q
+                            for i, q in c.inventario.items()},
+            })
+
+        zonas = []
+        for z in self.zonas.values():
+            zonas.append({
+                "nombre": z.nombre_z,
+                "poblacion": z.poblacion,
+                "min_cobertura": 0.0,
+                "prioridad": self.prioridades[z.prioridad_z].nombre,
+                "demanda": {self.tipos_ayuda[i].nombre: q
+                            for i, q in z.demanda.items()},
+            })
+
+        rutas = []
+        for (id_c, id_z), r in self.rutas.items():
+            rutas.append({
+                "centro": self.centros[id_c].nombre_ca,
+                "zona": self.zonas[id_z].nombre_z,
+                "costo": r.costo,
+                "capacidad": r.capacidad,
+                "disponible": not r.activa,
+            })
+
+        return {"ayudas": ayudas, "prioridades": prioridades,
+                "centros": centros, "zonas": zonas, "rutas": rutas}
+
+
+
+    def resolver(self):
+        resultado = resolver_escenario(self.construir_escenario())
+        self.mostrar_resultado(resultado)
+
+
+
+    def panel_resultado(self):
+        self.marco_resultado = ctk.CTkFrame(self,width=450,height=780,corner_radius=15)
+        self.marco_resultado.place(x=960,y=60)
+        self.marco_resultado.grid_propagate(False)
+        titulo = ctk.CTkLabel(self.marco_resultado,text="Resultado",font=ctk.CTkFont(size=20, weight="bold")).grid(padx=(180,200),pady=15)
+        self.resultado_mostrar = ctk.CTkTextbox(self.marco_resultado,wrap="word",
+                      font=ctk.CTkFont(size=13, weight="bold"),width=400,height=700)
+        self.resultado_mostrar.grid(padx=(0,25))
+        self.resultado_mostrar.configure(state="disabled")
+        
+
+
+    def mostrar_resultado(self,resultado):
+        self.resultado_mostrar.configure(state="normal")   # habilitarla, porque deshabilitada no deja borrar
+        self.resultado_mostrar.delete("1.0", "end")        # desde el inicio hasta el final
+        self.resultado_mostrar.insert("end",formatear_resultado(resultado))
+        self.resultado_mostrar.configure(state="disabled")
+
+
+
+    #------CARGAR ARCHIVO JSON-----------
+    def cargar_json(self):
+        carpeta = Path(__file__).resolve().parent.parent / "archivos_json"
+        ruta = filedialog.askopenfilename(
+            initialdir=carpeta,
+            title="Selecciona el escenario",
+            filetypes=[("Archivos JSON", "*.json")])
+        if not ruta:
+            return
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                datos = json.load(f)
+            errores = validar(datos)
+        except (OSError, json.JSONDecodeError, KeyError, TypeError) as e:
+            messagebox.showerror("Error", f"No se pudo leer el archivo:\n{e}")
+            return
+        if errores:
+            messagebox.showerror("Datos inválidos", "\n".join(errores))
+            return
+        self.aplicar_escenario(datos)
+
+
+
+    def revisar_estructura(d):
+        errores = []
+        for seccion in ("ayudas", "prioridades", "centros", "zonas", "rutas"):
+            if seccion not in d:
+                errores.append(f"Falta la sección '{seccion}'.")
+        return errores
+
+
+
+    def aplicar_escenario(self, d):
+        tipos = {a["nombre"]: Tipo_Ayuda(a["nombre"], not a.get("indivisible", True))
+                for a in d["ayudas"]}
+
+        prioridades = {nombre: Prioridad(nombre, int(peso))
+                    for nombre, peso in d["prioridades"].items()}
+
+        centros = {}
+        for c in d["centros"]:
+            centro = Centros_Almacenamiento(c["nombre"], c["capacidad"], c.get("activo", True))
+            centro.inventario = dict(c["inventario"])           # ya viene por nombre de ayuda
+            centros[c["nombre"]] = centro
+
+        zonas = {}
+        for z in d["zonas"]:
+            zona = Zonas(z["nombre"], z["poblacion"], z["prioridad"])   # prioridad por nombre
+            zona.demanda = dict(z["demanda"])
+            zonas[z["nombre"]] = zona
+
+        rutas = {(r["centro"], r["zona"]): Ruta(r["costo"], r["capacidad"],
+                                                not r.get("disponible", True))
+                for r in d["rutas"]}
+
+        self.tipos_ayuda = tipos
+        self.prioridades = prioridades
+        self.centros = centros
+        self.zonas = zonas
+        self.rutas = rutas
+
+        self.refrescar_lista()
+        self.refrescar_lista_ta()
+        self.refrescar_lista_p()
+        self.refrescar_lista_z()
+        self.refrescar_lista_ru()
+
+
+    
 
 if __name__ == "__main__":
     app = Interfaz()

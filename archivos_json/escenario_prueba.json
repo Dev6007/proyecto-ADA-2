@@ -1,0 +1,90 @@
+{
+  "ayudas": [
+    {"nombre": "Agua", "indivisible": false},
+    {"nombre": "Kit de mercado", "indivisible": true},
+    {"nombre": "Kit de aseo", "indivisible": true},
+    {"nombre": "Kit de cocina", "indivisible": true}
+  ],
+  "prioridades": {
+    "Crítica": 4,
+    "Alta": 3,
+    "Media": 2,
+    "Baja": 1
+  },
+  "centros": [
+    {
+      "nombre": "Centro Norte",
+      "activo": true,
+      "capacidad": 500,
+      "inventario": {"Agua": 300, "Kit de mercado": 100, "Kit de aseo": 80, "Kit de cocina": 60}
+    },
+    {
+      "nombre": "Centro Sur",
+      "activo": true,
+      "capacidad": 350,
+      "inventario": {"Agua": 200, "Kit de mercado": 60, "Kit de aseo": 90, "Kit de cocina": 40}
+    },
+    {
+      "nombre": "Centro Este",
+      "activo": true,
+      "capacidad": 250,
+      "inventario": {"Agua": 150, "Kit de mercado": 50, "Kit de aseo": 40, "Kit de cocina": 30}
+    }
+  ],
+  "zonas": [
+    {
+      "nombre": "Zona A",
+      "poblacion": 1200,
+      "prioridad": "Crítica",
+      "min_cobertura": 0.0,
+      "demanda": {"Agua": 250, "Kit de mercado": 70, "Kit de aseo": 60, "Kit de cocina": 40}
+    },
+    {
+      "nombre": "Zona B",
+      "poblacion": 800,
+      "prioridad": "Alta",
+      "min_cobertura": 0.0,
+      "demanda": {"Agua": 200, "Kit de mercado": 50, "Kit de aseo": 50, "Kit de cocina": 30}
+    },
+    {
+      "nombre": "Zona C",
+      "poblacion": 1500,
+      "prioridad": "Crítica",
+      "min_cobertura": 0.0,
+      "demanda": {"Agua": 300, "Kit de mercado": 80, "Kit de aseo": 70, "Kit de cocina": 40}
+    },
+    {
+      "nombre": "Zona D",
+      "poblacion": 500,
+      "prioridad": "Media",
+      "min_cobertura": 0.0,
+      "demanda": {"Agua": 150, "Kit de mercado": 40, "Kit de aseo": 30, "Kit de cocina": 20}
+    },
+    {
+      "nombre": "Zona E",
+      "poblacion": 300,
+      "prioridad": "Baja",
+      "min_cobertura": 0.0,
+      "demanda": {"Agua": 100, "Kit de mercado": 30, "Kit de aseo": 20, "Kit de cocina": 10}
+    }
+  ],
+  "rutas": [
+    {"centro": "Centro Norte", "zona": "Zona A", "disponible": true,  "costo": 2, "capacidad": 150},
+    {"centro": "Centro Norte", "zona": "Zona B", "disponible": true,  "costo": 4, "capacidad": 120},
+    {"centro": "Centro Norte", "zona": "Zona C", "disponible": true,  "costo": 6, "capacidad": 100},
+    {"centro": "Centro Norte", "zona": "Zona D", "disponible": true,  "costo": 5, "capacidad": 80},
+
+    {"centro": "Centro Sur", "zona": "Zona A", "disponible": true,  "costo": 5, "capacidad": 100},
+    {"centro": "Centro Sur", "zona": "Zona B", "disponible": false, "costo": 3, "capacidad": 150},
+    {"centro": "Centro Sur", "zona": "Zona C", "disponible": true,  "costo": 2, "capacidad": 200},
+    {"centro": "Centro Sur", "zona": "Zona D", "disponible": true,  "costo": 6, "capacidad": 90},
+    {"centro": "Centro Sur", "zona": "Zona E", "disponible": true,  "costo": 4, "capacidad": 60},
+
+    {"centro": "Centro Este", "zona": "Zona A", "disponible": true,  "costo": 7, "capacidad": 80},
+    {"centro": "Centro Este", "zona": "Zona B", "disponible": true,  "costo": 6, "capacidad": 70},
+    {"centro": "Centro Este", "zona": "Zona C", "disponible": true,  "costo": 3, "capacidad": 120},
+    {"centro": "Centro Este", "zona": "Zona D", "disponible": true,  "costo": 2, "capacidad": 150},
+    {"centro": "Centro Este", "zona": "Zona E", "disponible": false, "costo": 3, "capacidad": 100}
+  ],
+  "restricciones": {"presupuesto": null}
+}

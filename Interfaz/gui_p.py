@@ -1,7 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox
 from Prioridades import Prioridad
-
+from funciones_auxiliares import solo_numeros
 class Crear_prioridad(ctk.CTkToplevel):
 
 
@@ -21,28 +21,26 @@ class Crear_prioridad(ctk.CTkToplevel):
         ctk.CTkLabel(self, text="Peso (entero mayor que 0)").pack(anchor="w", padx=20, pady=(10, 0))
         self.entrada_peso = ctk.CTkEntry(
             self, validate="key",
-            validatecommand=(self.register(self.solo_numeros), "%P"))
+            validatecommand=(self.register(solo_numeros), "%P"))
         self.entrada_peso.pack(fill="x", padx=20, pady=5)
 
         ctk.CTkButton(self, text="Guardar", command=self.guardar_datos).pack(pady=15)
 
 
 
-    def solo_numeros(self, texto):
-        return texto == "" or (texto.isascii() and texto.isdigit())
-
-
-
     def guardar_datos(self):
-        if self.nombre_prioridad.get() != "" and self.entrada_peso.get() != "":
+        if self.nombre_prioridad.get() != "" and self.entrada_peso.get() != "" and self.nombre_prioridad.get() not in self.master.prioridades:
             nueva_prioridad = Prioridad(self.nombre_prioridad.get(),self.entrada_peso.get())
             self.master.guardar_prioridad(nueva_prioridad)
             self.destroy()
         else:
-            if self.nombre_centro.get() == "":
+            if self.nombre_prioridad.get() == "":
                 messagebox.showerror("Error", "El nombre no puede estar vacío.", parent=self)
                 return
-            if self.entrada_capacidad.get()  == "":
-                messagebox.showerror("Error", "Ingresa la capacidad de despacho.", parent=self)
+            elif self.entrada_peso.get()  == "":
+                messagebox.showerror("Error", "Ingrese el peso de la prioridad", parent=self)
+                return
+            elif self.nombre_prioridad.get()  in self.master.prioridades:
+                messagebox.showerror("Error", "El nombre ya existe, ingrese otro", parent=self)
                 return
 

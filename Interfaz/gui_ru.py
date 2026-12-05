@@ -1,7 +1,7 @@
 import customtkinter as ctk
 from Rutas import Ruta
 from tkinter import messagebox
-
+from funciones_auxiliares import solo_numeros
 
 class Crear_ruta(ctk.CTkToplevel):
 
@@ -31,12 +31,12 @@ class Crear_ruta(ctk.CTkToplevel):
 
         ctk.CTkLabel(self, text="Costo de transporte").pack(anchor="w", padx=20)
         self.entrada_costo = ctk.CTkEntry(self, validate="key",
-                                          validatecommand=(self.register(self.solo_numeros), "%P"))
+                                          validatecommand=(self.register(solo_numeros), "%P"))
         self.entrada_costo.pack(fill="x", padx=20, pady=5)
 
         ctk.CTkLabel(self, text="Capacidad máxima de transporte").pack(anchor="w", padx=20, pady=(10, 0))
         self.entrada_capacidad = ctk.CTkEntry(self, validate="key",
-                                              validatecommand=(self.register(self.solo_numeros), "%P"))
+                                              validatecommand=(self.register(solo_numeros), "%P"))
         self.entrada_capacidad.pack(fill="x", padx=20, pady=5)
 
         self.var_disponible = ctk.BooleanVar(value=False)
@@ -47,24 +47,31 @@ class Crear_ruta(ctk.CTkToplevel):
         if id is not None:
             self.entrada_costo.insert(0, str(ruta.costo))
             self.entrada_capacidad.insert(0, str(ruta.capacidad))
-            self.var_disponible.set(ruta.bloqueada)
+            self.var_disponible.set(ruta.activa)
             ctk.CTkButton(self, text="Guardar", command=self.editar_datos).pack(pady=20)
         else:
             ctk.CTkButton(self, text="Guardar", command=self.guardar_datos).pack(pady=20)
 
 
 
-
-
-    def solo_numeros(self, texto):
-        return texto == "" or (texto.isascii() and texto.isdigit())
-
-
-
     def guardar_datos(self):
         if self.entrada_costo.get() != "" and self.entrada_capacidad.get() != "":
             nueva_ruta = Ruta(self.entrada_costo.get(),self.entrada_capacidad.get(),self.var_disponible.get())
-            
+            id_centro = None
+            id_zona = None
+
+            for id_c, c in self.master.centros.items():
+                if c.nombre_ca == self.var_centros.get():
+                    id_centro = id_c
+                    break
+
+            for id_z, z in self.master.zonas.items():
+                if z.nombre_z == self.var_zonas.get():
+                    id_zona = id_z
+                    break
+            clave = (id_centro, id_zona)
+            self.master.guardar_ruta(nueva_ruta,clave)
+            self.destroy()
 
 
 
