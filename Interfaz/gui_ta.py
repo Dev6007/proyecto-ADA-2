@@ -2,6 +2,7 @@ import customtkinter as ctk
 from Tipo_de_ayuda import Tipo_Ayuda
 from tkinter import messagebox
 
+
 class Crear_tipo_ayuda(ctk.CTkToplevel):
 
     def __init__(self,master):
@@ -21,18 +22,22 @@ class Crear_tipo_ayuda(ctk.CTkToplevel):
         self.switch = ctk.CTkSwitch(self,text="Divisible",variable=self.divisible)
         self.switch.pack(anchor="w", padx=20, pady=15)
         self.guardado = ctk.CTkButton(self,text="Guardar",width=80,
-                                      command=lambda:self.guardar_datos(self.entrada_nombre,self.divisible))
+                                      command=self.guardar_datos)
         self.guardado.pack(anchor="w",pady=(15, 0))
 
 
 
 
-    def guardar_datos(self,x,y):
-            if x != "": 
-               nuevo_tipo = Tipo_Ayuda(x.get(),y.get())
+    def guardar_datos(self):
+            if self.entrada_nombre.get() != "" and self.entrada_nombre.get() not in self.master.tipos_ayuda: 
+               nuevo_tipo = Tipo_Ayuda(self.entrada_nombre.get(),self.divisible.get())
                self.master.guardar_tipo(nuevo_tipo)
                self.destroy()
             else:
-                messagebox.showerror("Error", "El nombre no puede estar vacío.", parent=self)
-                return
+                if self.entrada_nombre.get() == "":
+                    messagebox.showerror("Error", "El nombre no puede estar vacio", parent=self)
+                    return
+                elif self.entrada_nombre.get() in self.master.tipos_ayuda:
+                    messagebox.showerror("Error", "El nombre ya existe", parent=self)
+                    return
 

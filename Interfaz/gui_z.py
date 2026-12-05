@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from Zonas_Afectadas import Zonas
-
+from funciones_auxiliares import solo_numeros, solo_decimales
+from tkinter import messagebox
 
 class Crear_zona(ctk.CTkToplevel):
 
@@ -26,7 +27,7 @@ class Crear_zona(ctk.CTkToplevel):
         self.numero_poblacion = ctk.CTkEntry(
             self,
             validate="key",
-            validatecommand=(self.register(self.solo_numeros), "%P"),
+            validatecommand=(self.register(solo_numeros), "%P"),
         )
         self.numero_poblacion.pack(fill="x", padx=20, pady=5)
         self.numero_poblacion.insert(0,"0")
@@ -48,8 +49,12 @@ class Crear_zona(ctk.CTkToplevel):
             fila = ctk.CTkFrame(marco, border_width=2, border_color="#8d261f", corner_radius=10)
             fila.pack(fill="x", padx=4, pady=4)
             ctk.CTkLabel(fila, text=tipo.nombre, width=110, anchor="w").pack(side="left",padx=5)
-            entrada = ctk.CTkEntry(fila, width=80, validate="key",
-                                validatecommand=(self.register(self.solo_numeros), "%P"))
+            if tipo.divisible:
+                entrada = ctk.CTkEntry(fila, width=80, validate="key",
+                                                    validatecommand=(self.register(solo_decimales), "%P"))
+            else:
+                entrada = ctk.CTkEntry(fila, width=80, validate="key",
+                                    validatecommand=(self.register(solo_numeros), "%P"))
             if self.id_zona is not None:
                 entrada.insert(0,str(self.master.zonas.get(self.id_zona).demanda.get(id_tipo,0)))
             else:
@@ -65,21 +70,15 @@ class Crear_zona(ctk.CTkToplevel):
         else:
             self.guardado = ctk.CTkButton(self,text="Guardado",width=80,command=lambda: self.editar_datos(self.id_zona))
             self.nombre_zona.set(self.master.zonas.get(self.id_zona).nombre_z)
+            self.entrada_nombre.configure(state="disabled")
             self.numero_poblacion.set(self.master.zonas.get(self.id_zona).poblacion)
             self.var_prioridad.set(self.master.zonas.get(self.id_zona).prioridad_z)
         self.guardado.pack(anchor="w", padx=20, pady=(10, 0))
 
         
             
-
-
-    def solo_numeros(self, texto):
-        return texto == "" or (texto.isascii() and texto.isdigit())
-
-
-
     def guardar_datos(self):
-        if self.nombre_zona.get() != "" and self.numero_poblacion != "":
+        if self.nombre_zona.get() != "" and self.numero_poblacion != "" and self.nombre_zona.get() not in self.master.zonas:
             nombre = self.var_prioridad.get()
             id_prioridad = None
             for id_p, p in self.master.prioridades.items():
@@ -92,6 +91,17 @@ class Crear_zona(ctk.CTkToplevel):
                         nueva_zona.editar_demandas(id_tipo, cantidad)
             self.master.guardar_zona(nueva_zona)
             self.destroy()
+        else:
+            if self.nombre_zona.get() == "":
+                messagebox.showerror("Error", "El nombre no puede estar vacio", parent=self)
+                return
+            if self.numero_poblacion.get()  == "":
+                messagebox.showerror("Error", "Ingresa el numero de poblacion", parent=self)
+                return
+            if self.nombre_zona.get() in self.master.zonas:
+                messagebox.showerror("Error","El nombre ya existe, ingrese uno diferente")
+                return
+
 
 
 
@@ -111,6 +121,13 @@ class Crear_zona(ctk.CTkToplevel):
                 self.master.zonas.get(x).editar_demandas(id_tipo, cantidad)
             self.master.refrescar_lista_z()
             self.destroy()
+        else:
+            if self.nombre_zona.get() == "":
+                messagebox.showerror("Error", "El nombre no puede estar vacio", parent=self)
+                return
+            if self.numero_poblacion.get()  == "":
+                messagebox.showerror("Error", "Ingresa el numero de poblacion", parent=self)
+                return
 
 
 
