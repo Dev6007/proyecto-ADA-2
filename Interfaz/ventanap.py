@@ -131,12 +131,33 @@ class Interfaz(ctk.CTk):
 
 
     def ver_info(self,x):
+        centro = self.centros[x] 
         ventana_info = ctk.CTkToplevel()
         ventana_info.title("Nuevo centro de almacenamiento")
         ventana_info.geometry("400x400")
         ventana_info.resizable(False, False)
         ventana_info.transient(self)
         #Informacion
+        ventana_info.after(100, ventana_info.grab_set)
+        ctk.CTkLabel(ventana_info, text=centro.nombre_ca,
+                    font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(20, 10))
+
+        estado = "Activo" if centro.disponibilidad_ca else "Inactivo"
+        ctk.CTkLabel(ventana_info, text=f"Estado: {estado}", anchor="w").pack(fill="x", padx=20)
+        ctk.CTkLabel(ventana_info, text=f"Capacidad de despacho: {centro.capacidad_ca}",
+                    anchor="w").pack(fill="x", padx=20, pady=(0, 10))
+
+        ctk.CTkLabel(ventana_info, text="Inventario",
+                    font=ctk.CTkFont(size=13, weight="bold"), anchor="w").pack(fill="x", padx=20)
+
+        lista = ctk.CTkScrollableFrame(ventana_info, height=180)
+        lista.pack(fill="both", expand=True, padx=20, pady=(5, 15))
+
+        for tipo, cantidad in centro.inventario.items():
+            fila = ctk.CTkFrame(lista, border_width=1, border_color="#1f538d", corner_radius=8)
+            fila.pack(fill="x", pady=3)
+            ctk.CTkLabel(fila, text=tipo, anchor="w").pack(side="left", padx=10, pady=5)
+            ctk.CTkLabel(fila, text=str(cantidad)).pack(side="right", padx=10, pady=5)
         
 
 
@@ -210,6 +231,8 @@ class Interfaz(ctk.CTk):
     def agregar_prioridad(self):
         Crear_prioridad(self)
 
+
+
     def guardar_prioridad(self,x):
         self.prioridades[x.nombre] = x
         self.refrescar_lista_p()
@@ -258,8 +281,6 @@ class Interfaz(ctk.CTk):
             widget.destroy()
 
         for id_z, z in self.zonas.items():
-            print(id_z)
-            print(z)
             prioridad = self.prioridades[z.prioridad_z].nombre
 
             marco_z = ctk.CTkFrame(self.lista_zonas, border_width=2,
@@ -299,7 +320,35 @@ class Interfaz(ctk.CTk):
 
 
     def ver_info_z(self,x):
-        pass
+        zona = self.zonas[x]              # x es la llave (el nombre de la zona)
+        prioridad = self.prioridades[zona.prioridad_z]
+
+        ventana_info = ctk.CTkToplevel(self)
+        ventana_info.title("Información de la zona")
+        ventana_info.geometry("400x400")
+        ventana_info.resizable(False, False)
+        ventana_info.transient(self)
+        ventana_info.after(100, ventana_info.grab_set)
+
+        ctk.CTkLabel(ventana_info, text=zona.nombre_z,
+                    font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(20, 10))
+
+        ctk.CTkLabel(ventana_info, text=f"Población afectada: {zona.poblacion}",
+                    anchor="w").pack(fill="x", padx=20)
+        ctk.CTkLabel(ventana_info, text=f"Prioridad: {prioridad.nombre} (peso {prioridad.peso})",
+                    anchor="w").pack(fill="x", padx=20, pady=(0, 10))
+
+        ctk.CTkLabel(ventana_info, text="Demanda",
+                    font=ctk.CTkFont(size=13, weight="bold"), anchor="w").pack(fill="x", padx=20)
+
+        lista = ctk.CTkScrollableFrame(ventana_info, height=180)
+        lista.pack(fill="both", expand=True, padx=20, pady=(5, 15))
+
+        for tipo, cantidad in zona.demanda.items():
+            fila = ctk.CTkFrame(lista, border_width=1, border_color="#238d1f", corner_radius=8)
+            fila.pack(fill="x", pady=3)
+            ctk.CTkLabel(fila, text=tipo, anchor="w").pack(side="left", padx=10, pady=5)
+            ctk.CTkLabel(fila, text=str(cantidad)).pack(side="right", padx=10, pady=5)
 
 
     #Rutas
@@ -339,7 +388,6 @@ class Interfaz(ctk.CTk):
             ctk.CTkLabel(self.lista_rutas, text="●" if r.activa else "○",
              text_color="#2fa53f" if r.activa else "gray"
              ).grid(row=fila, column=0, pady=3)
-            print(self.zonas[id_z])
             ctk.CTkLabel(self.lista_rutas, text=self.centros.get(id_c).nombre_ca).grid(row=fila, column=1, pady=3)
             ctk.CTkLabel(self.lista_rutas, text=self.zonas.get(id_z).nombre_z).grid(row=fila, column=2, pady=3)
             ctk.CTkLabel(self.lista_rutas, text=str(r.costo)).grid(row=fila, column=3, pady=3)
@@ -412,7 +460,7 @@ class Interfaz(ctk.CTk):
     def resolver(self):
         resultado = resolver_escenario(self.construir_escenario())
         self.mostrar_resultado(resultado)
-
+    
 
 
     def panel_resultado(self):
@@ -508,6 +556,7 @@ class Interfaz(ctk.CTk):
 if __name__ == "__main__":
     app = Interfaz()
     app.mainloop()
+    print()
         
 
 
