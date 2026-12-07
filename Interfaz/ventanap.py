@@ -338,6 +338,9 @@ class Interfaz(ctk.CTk):
         ctk.CTkLabel(ventana_info, text=f"Prioridad: {prioridad.nombre} (peso {prioridad.peso})",
                     anchor="w").pack(fill="x", padx=20, pady=(0, 10))
 
+        ctk.CTkLabel(ventana_info, text=f"Cobertura mínima: {zona.min_cobertura_z * 100:g}%",
+             anchor="w").pack(fill="x", padx=20)
+
         ctk.CTkLabel(ventana_info, text="Demanda",
                     font=ctk.CTkFont(size=13, weight="bold"), anchor="w").pack(fill="x", padx=20)
 
@@ -436,7 +439,7 @@ class Interfaz(ctk.CTk):
             zonas.append({
                 "nombre": z.nombre_z,
                 "poblacion": z.poblacion,
-                "min_cobertura": 0.0,
+                "min_cobertura": z.min_cobertura_z,
                 "prioridad": self.prioridades[z.prioridad_z].nombre,
                 "demanda": {self.tipos_ayuda[i].nombre: q
                             for i, q in z.demanda.items()},
@@ -458,7 +461,30 @@ class Interfaz(ctk.CTk):
 
 
     def resolver(self):
-        resultado = resolver_escenario(self.construir_escenario())
+        # 1 Nada que resolver
+        if not self.centros or not self.zonas or not self.tipos_ayuda:
+            messagebox.showwarning("Faltan datos",
+                "Necesitas al menos un tipo de ayuda, un centro y una zona.")
+            return
+
+        # 2 Escenario invalido o el solver no arranco
+        try:
+            resultado = resolver_escenario(self.construir_escenario())
+        except ValueError as e:
+            messagebox.showerror("Datos inválidos", str(e))
+            return
+        except RuntimeError as e:
+            messagebox.showerror("Error del solver", str(e))
+            return
+
+        # 3 El solver corrio pero no encontró solucio
+        estado = resultado["estado_solucion"]
+        if estado not in ("Optimal", "Feasible"):
+            messagebox.showerror("Sin solución",
+                f"El solver no encontró una solución (estado: {estado}).\n"
+                "Revisa la cobertura mínima de las zonas, el presupuesto y las rutas bloqueadas.")
+            return
+
         self.mostrar_resultado(resultado)
     
 
@@ -530,7 +556,7 @@ class Interfaz(ctk.CTk):
 
         zonas = {}
         for z in d["zonas"]:
-            zona = Zonas(z["nombre"], z["poblacion"], z["prioridad"])   # prioridad por nombre
+            zona = Zonas(z["nombre"], z["poblacion"], z["prioridad"], z.get("min_cobertura", 0.0))  # prioridad por nombre
             zona.demanda = dict(z["demanda"])
             zonas[z["nombre"]] = zona
 

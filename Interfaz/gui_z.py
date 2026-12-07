@@ -38,6 +38,13 @@ class Crear_zona(ctk.CTkToplevel):
         self.var_prioridad = ctk.StringVar(value=nombres[0])
         ctk.CTkOptionMenu(self, values=nombres, variable=self.var_prioridad).pack(fill="x", padx=20, pady=5)
 
+        #Cobertura minima
+        ctk.CTkLabel(self, text="Cobertura mínima (%)").pack(anchor="w", padx=20, pady=(10, 0))
+        self.entrada_min = ctk.CTkEntry(self, placeholder_text="0",
+                                        validate="key",
+                                        validatecommand=(self.register(solo_decimales), "%P"))
+        self.entrada_min.pack(fill="x", padx=20, pady=5)
+
         #Inventario
 
         ctk.CTkLabel(self, text="Inventario").pack(anchor="w", padx=20, pady=(10, 0))
@@ -72,20 +79,24 @@ class Crear_zona(ctk.CTkToplevel):
             self.nombre_zona.set(self.master.zonas.get(self.id_zona).nombre_z)
             self.entrada_nombre.configure(state="disabled")
             self.numero_poblacion.set(self.master.zonas.get(self.id_zona).poblacion)
+            self.entrada_min.insert(0, str(self.master.zonas.get(self.id_zona).min_cobertura_z * 100))
             self.var_prioridad.set(self.master.zonas.get(self.id_zona).prioridad_z)
         self.guardado.pack(anchor="w", padx=20, pady=(10, 0))
 
         
             
     def guardar_datos(self):
-        if self.nombre_zona.get() != "" and self.numero_poblacion != "" and self.nombre_zona.get() not in self.master.zonas:
+        if self.nombre_zona.get() != "" and self.numero_poblacion != "" and float(self.entrada_min.get() < 100) and self.nombre_zona.get() not in self.master.zonas:
             nombre = self.var_prioridad.get()
             id_prioridad = None
+            texto = self.entrada_min.get()
+            porcentaje = float(texto) if texto != "" else 0.0
+            min_cobertura = porcentaje / 100
             for id_p, p in self.master.prioridades.items():
                 if p.nombre == nombre:
                     id_prioridad = id_p
                     break
-            nueva_zona = Zonas(self.nombre_zona.get(),int(self.numero_poblacion.get()),id_prioridad)
+            nueva_zona = Zonas(self.nombre_zona.get(),int(self.numero_poblacion.get()),id_prioridad,min_cobertura)
             for id_tipo, entrada in self.entradas_demanda.items():
                         cantidad = int(entrada.get() or 0)
                         nueva_zona.editar_demandas(id_tipo, cantidad)
@@ -95,20 +106,27 @@ class Crear_zona(ctk.CTkToplevel):
             if self.nombre_zona.get() == "":
                 messagebox.showerror("Error", "El nombre no puede estar vacio", parent=self)
                 return
-            if self.numero_poblacion.get()  == "":
+            elif self.numero_poblacion.get()  == "":
                 messagebox.showerror("Error", "Ingresa el numero de poblacion", parent=self)
                 return
-            if self.nombre_zona.get() in self.master.zonas:
+            elif self.nombre_zona.get() in self.master.zonas:
                 messagebox.showerror("Error","El nombre ya existe, ingrese uno diferente")
+                return
+            elif float(self.entrada_min.get()) > 100:
+                messagebox.showerror("Error", "La cobertura mínima debe estar entre 0 y 100.", parent=self)
                 return
 
 
 
 
     def editar_datos(self,x):
-        if self.nombre_zona.get() != "" and self.numero_poblacion.get() != "":
+        if self.nombre_zona.get() != "" and self.numero_poblacion.get() != "" and float(self.entrada_min.get()) < 100:
             self.master.zonas.get(x).nombre_z = self.nombre_zona.get()
             self.master.zonas.get(x).poblacion = int(self.numero_poblacion.get())
+            texto = self.entrada_min.get()
+            porcentaje = float(texto) if texto != "" else 0.0
+            min_cobertura = porcentaje / 100
+            self.master.zonas.get(x).min_cobertura_z = min_cobertura
             nombre = self.var_prioridad.get()
             id_prioridad = None
             for id_p, p in self.master.prioridades.items():
@@ -125,9 +143,12 @@ class Crear_zona(ctk.CTkToplevel):
             if self.nombre_zona.get() == "":
                 messagebox.showerror("Error", "El nombre no puede estar vacio", parent=self)
                 return
-            if self.numero_poblacion.get()  == "":
+            elif self.numero_poblacion.get()  == "":
                 messagebox.showerror("Error", "Ingresa el numero de poblacion", parent=self)
                 return
+            elif float(self.entrada_min.get()) > 100:
+                            messagebox.showerror("Error", "La cobertura mínima debe estar entre 0 y 100.", parent=self)
+                            return
 
 
 
